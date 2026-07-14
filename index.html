@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CSS → USWDS Utility Class Converter</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">USWDS · unofficial tool</span>
+    <h1>CSS → USWDS utility classes</h1>
+    <p class="sub">Paste CSS declarations and get matching <a href="https://designsystem.digital.gov/utilities/" target="_blank" rel="noopener">USWDS</a> utility classes. Accepts <code>px</code> and <code>rem</code>. Every mapping is editable below — nothing is hidden inference, so if something looks wrong you can check (and fix) the actual table it came from.</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Convert</h2>
+        <p>margin · padding · gap · width/height · display · border-radius</p>
+      </div>
+    </div>
+    <label for="cssInput">CSS declarations</label>
+    <textarea id="cssInput" spellcheck="false" placeholder="margin: 0.5rem 16px;
+padding-top: 24px;
+gap: 12px;
+display: flex;
+max-width: 40rem;
+border-radius: 9999px;"></textarea>
+    <div class="row">
+      <button id="convertBtn">Convert</button>
+      <button id="clearBtn" class="ghost">Clear</button>
+      <span class="examples">Try:
+        <button class="link" data-ex="margin: 8px 16px 24px;">margin shorthand</button>·
+        <button class="link" data-ex="padding-top: 1.5rem;
+padding-bottom: 1.5rem;
+gap: 12px;
+display: flex;">card padding</button>·
+        <button class="link" data-ex="border-radius: 9999px;
+width: 44px;
+height: 44px;">pill + near-miss</button>
+      </span>
+    </div>
+  </div>
+
+  <div id="output"></div>
+
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab active" data-tab="lookup">Look up a class</div>
+      <div class="tab" data-tab="mappings">Edit mappings</div>
+    </div>
+
+    <div class="tabpanel active" id="tab-lookup">
+      <label for="refSearch">Search every class currently defined below</label>
+      <input id="refSearch" type="text" placeholder="e.g. width, radius-pill, 24px, margin-top…">
+      <div id="refResults"></div>
+      <div class="ref-count" id="refCount"></div>
+    </div>
+
+    <div class="tabpanel" id="tab-mappings">
+      <p class="note" style="margin-bottom:14px;">Edit tokens or px values, add rows for values your project uses, or delete ones you don't. Changes apply immediately to conversion and lookup, and are saved to this artifact's storage (visible only to you) so they persist next time you open it.</p>
+
+      <details class="map-group" open>
+        <summary><span>Spacing scale <span class="desc">used by margin, padding, gap, width, height</span></span><span class="chev">▶</span></summary>
+        <div class="map-body">
+          <table class="map-table" id="spacingTable">
+            <thead><tr><th>Token suffix</th><th>Pixels</th><th>Class example</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="map-actions">
+            <button class="ghost tiny" id="addSpacingRow">+ Add row</button>
+            <button class="ghost tiny" id="resetSpacing">Reset to USWDS defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="map-group">
+        <summary><span>Size keywords <span class="desc">named tokens for width, height, max-width, min-width…</span></span><span class="chev">▶</span></summary>
+        <div class="map-body">
+          <table class="map-table" id="sizeKeywordTable">
+            <thead><tr><th>Token</th><th>Pixels</th><th>Class example</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="map-actions">
+            <button class="ghost tiny" id="addSizeRow">+ Add row</button>
+            <button class="ghost tiny" id="resetSize">Reset to USWDS defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="map-group">
+        <summary><span>Border radius <span class="desc">used by border-radius</span></span><span class="chev">▶</span></summary>
+        <div class="map-body">
+          <table class="map-table" id="radiusTable">
+            <thead><tr><th>Token</th><th>Pixels (or "pill")</th><th>Class example</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="map-actions">
+            <button class="ghost tiny" id="addRadiusRow">+ Add row</button>
+            <button class="ghost tiny" id="resetRadius">Reset to USWDS defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="map-group">
+        <summary><span>Display <span class="desc">direct keyword → class map</span></span><span class="chev">▶</span></summary>
+        <div class="map-body">
+          <table class="map-table" id="displayTable">
+            <thead><tr><th>CSS value</th><th>USWDS class</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="map-actions">
+            <button class="ghost tiny" id="addDisplayRow">+ Add row</button>
+            <button class="ghost tiny" id="resetDisplay">Reset to USWDS defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="save-note" id="saveNote">Loading your saved mappings…</div>
+    </div>
+  </div>
+
+  <details class="info">
+    <summary>How matching works</summary>
+    <p><strong>px and rem both work.</strong> rem values are converted assuming a 16px root font size (USWDS's default when <code>$theme-respect-user-font-size</code> is true, which is the default). If your project sets a different root size, edit the numbers directly in the mapping tables instead.</p>
+    <p><strong>Exact vs. closest match:</strong> a value that lands precisely on a token converts directly (green). A value between tokens shows the nearest token above and below (yellow) — USWDS's own migration guidance is to round up, and only round down if you're within 2px and less than halfway to the smaller token.</p>
+    <p><strong>Border-radius</strong> only supports the single-value shorthand (<code>border-radius: 8px</code>). USWDS's radius utilities set all four corners, or one side at a time (<code>radius-top-*</code> etc.) — they don't support per-corner control (e.g. <code>border-top-left-radius</code> alone), so that property isn't converted here.</p>
+    <p><strong>Not covered:</strong> color and font-size use entirely different USWDS token systems (design palettes, not the spacing/radius scales), so they're left out rather than guessed at.</p>
+  </details>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
