@@ -1,4 +1,7 @@
-/* ---------- defaults (verified against designsystem.digital.gov) ---------- */
+/* ---------- embedded fallback defaults ----------
+   Used only if mappings.json can't be fetched (e.g. opened directly via
+   file:// where some browsers block fetch of local files). Keep in sync
+   with mappings.json manually if you edit that file's *shape*. */
 const DEFAULT_SPACING = [
   {t:'0', px:0}, {t:'1px', px:1}, {t:'2px', px:2}, {t:'05', px:4}, {t:'1', px:8},
   {t:'105', px:12}, {t:'2', px:16}, {t:'205', px:20}, {t:'3', px:24}, {t:'4', px:32},
@@ -20,32 +23,71 @@ const DEFAULT_DISPLAY = [
   {v:'inline-grid', c:'display-inline-grid'}, {v:'table', c:'display-table'},
   {v:'none', c:'display-none'}
 ];
+const DEFAULT_GRID_GAP = [
+  {t:'0', px:0}, {t:'2px', px:2}, {t:'05', px:4}, {t:'1', px:8}, {t:'2', px:16},
+  {t:'3', px:24}, {t:'4', px:32}, {t:'5', px:40}, {t:'6', px:48}
+];
+const DEFAULT_DOCS = {
+  spacing: 'https://designsystem.digital.gov/design-tokens/spacing-units/',
+  sizeKeywords: 'https://designsystem.digital.gov/utilities/height-and-width/',
+  radius: 'https://designsystem.digital.gov/utilities/border/',
+  display: 'https://designsystem.digital.gov/utilities/display/',
+  gridGap: 'https://designsystem.digital.gov/utilities/layout-grid/#gutters'
+};
+const DEFAULT_UNSUPPORTED_DOCS = { default: 'https://designsystem.digital.gov/utilities/' };
+
+let docs = Object.assign({}, DEFAULT_DOCS);
+let unsupportedDocs = Object.assign({}, DEFAULT_UNSUPPORTED_DOCS);
 
 let state = {
   spacing: clone(DEFAULT_SPACING),
   sizeKeywords: clone(DEFAULT_SIZE_KEYWORDS),
   radius: clone(DEFAULT_RADIUS),
-  display: clone(DEFAULT_DISPLAY)
+  display: clone(DEFAULT_DISPLAY),
+  gridGap: clone(DEFAULT_GRID_GAP)
 };
 
 function clone(a){ return JSON.parse(JSON.stringify(a)); }
 
+function docLink(url, label){
+  return url ? ` <a class="doc-link" href="${url}" target="_blank" rel="noopener">${label || 'USWDS docs'}</a>` : '';
+}
+
 /* ---------- persistence ---------- */
+async function loadMappingsFile(){
+  try{
+    const res = await fetch('mappings.json');
+    if(!res.ok) throw new Error('not ok');
+    const data = await res.json();
+    if(data.spacing){ state.spacing = data.spacing.tokens; docs.spacing = data.spacing.docsUrl; }
+    if(data.sizeKeywords){ state.sizeKeywords = data.sizeKeywords.tokens; docs.sizeKeywords = data.sizeKeywords.docsUrl; }
+    if(data.radius){ state.radius = data.radius.tokens; docs.radius = data.radius.docsUrl; }
+    if(data.display){ state.display = data.display.tokens; docs.display = data.display.docsUrl; }
+    if(data.gridGap){ state.gridGap = data.gridGap.tokens; docs.gridGap = data.gridGap.docsUrl; }
+    if(data.unsupportedPropertyDocs) unsupportedDocs = data.unsupportedPropertyDocs;
+    return true;
+  } catch(e){
+    return false; // fall back to embedded defaults already in `state`
+  }
+}
+
 async function loadState(){
+  const fetched = await loadMappingsFile();
   try{
     const r = await window.storage.get('uswds-mappings');
     if(r && r.value){
       const saved = JSON.parse(r.value);
-      state.spacing = saved.spacing || clone(DEFAULT_SPACING);
-      state.sizeKeywords = saved.sizeKeywords || clone(DEFAULT_SIZE_KEYWORDS);
-      state.radius = saved.radius || clone(DEFAULT_RADIUS);
-      state.display = saved.display || clone(DEFAULT_DISPLAY);
-      setSaveNote('Loaded your saved mappings.', true);
+      state.spacing = saved.spacing || state.spacing;
+      state.sizeKeywords = saved.sizeKeywords || state.sizeKeywords;
+      state.radius = saved.radius || state.radius;
+      state.display = saved.display || state.display;
+      state.gridGap = saved.gridGap || state.gridGap;
+      setSaveNote('Loaded your saved mappings (overrides mappings.json where edited).', true);
     } else {
-      setSaveNote('Using USWDS defaults — edits save automatically.', false);
+      setSaveNote(fetched ? 'Loaded defaults from mappings.json — edits save separately.' : 'mappings.json unavailable — using built-in defaults.', fetched);
     }
   } catch(e){
-    setSaveNote('Using USWDS defaults — edits save automatically.', false);
+    setSaveNote(fetched ? 'Loaded defaults from mappings.json — edits save separately.' : 'mappings.json unavailable — using built-in defaults.', fetched);
   }
   renderAllTables();
   convert();
@@ -193,7 +235,6 @@ function convert(){
   const spacingBases = ['margin','padding'];
   const spacingDirect = ['margin-top','margin-right','margin-bottom','margin-left',
                           'padding-top','padding-right','padding-bottom','padding-left'];
-  const gapProps = { 'gap':'gap', 'row-gap':'gap-y', 'column-gap':'gap-x' };
   const sizeProps = { 'width':'width','height':'height','max-width':'maxw','min-width':'minw','max-height':'maxh','min-height':'minh' };
 
   decls.forEach(({prop, value}) => {
@@ -205,10 +246,18 @@ function convert(){
       const px = pxFromValue(value);
       if(px === null){ renderRow(out, `${prop}: ${value}`, null, 'err', 'Could not parse this value.'); return; }
       renderSpacingRow(out, `${prop}: ${value}`, prop, prop, matchAgainst(state.spacing, px, true), allClasses);
-    } else if(gapProps[prop]){
+    } else if(prop === 'gap'){
+      const parts = splitShorthand(value);
+      if(parts.length > 1){
+        renderRow(out, `${prop}: ${value}`, null, 'warn', `USWDS's grid-gap doesn't support separate row/column values — it applies one gap uniformly to a .grid-row. Use a single value.${docLink(docs.gridGap)}`);
+        return;
+      }
       const px = pxFromValue(value);
       if(px === null){ renderRow(out, `${prop}: ${value}`, null, 'err', 'Could not parse this value.'); return; }
-      renderSpacingRow(out, `${prop}: ${value}`, gapProps[prop], gapProps[prop], matchAgainst(state.spacing, px, true), allClasses);
+      const m = matchAgainst(state.gridGap, px, false);
+      renderSpacingRow(out, `${prop}: ${value}`, 'grid-gap', 'grid-gap', m, allClasses, `Applies to the .grid-row container, not the item — and only this token set is supported (not the full spacing scale).${docLink(docs.gridGap)}`);
+    } else if(prop === 'row-gap' || prop === 'column-gap'){
+      renderRow(out, `${prop}: ${value}`, null, 'warn', `USWDS has no separate row-gap/column-gap utility — grid-gap-* applies one value to both axes on a .grid-row.${docLink(docs.gridGap)}`);
     } else if(sizeProps[prop]){
       const base = sizeProps[prop];
       if(value.trim() === '100%'){
@@ -242,28 +291,32 @@ function convert(){
       const m = matchRadius(px);
       renderSpacingRow(out, `${prop}: ${value}`, 'radius', 'radius', m, allClasses);
     } else {
-      renderRow(out, `${prop}: ${value}`, null, 'warn', `"${prop}" isn't in the supported property list yet (margin, padding, gap, width/height, display, border-radius).`);
+      const url = unsupportedDocs[prop] || unsupportedDocs['default'];
+      renderRow(out, `${prop}: ${value}`, null, 'warn', `"${prop}" isn't in the supported property list yet (margin, padding, gap, width/height, display, border-radius). Check the utility docs directly:${docLink(url)}`);
     }
   });
   renderCopyAll(allClasses);
 }
 
-function renderSpacingRow(out, src, label, prefix, m, allClasses){
+function renderSpacingRow(out, src, label, prefix, m, allClasses, extraNote){
   if(!m){ renderRow(out, src, null, 'err', 'Could not parse this value.'); return; }
   const f = fmtClass(prefix, m);
   const div = document.createElement('div');
   div.className = 'result-line' + (f.warn ? ' warn' : '');
+  const mismatchNote = f.warn ? `No exact token match for ${label}. Showing nearest values above and below — round up unless you're within 2px and less than halfway to the smaller token.` : '';
   div.innerHTML = `
     <div class="src">${escapeHtml(src)}</div>
     <div class="arrow">→</div>
     <div>
       <div class="cls">${f.html}</div>
-      ${f.warn ? `<span class="note">No exact token match for ${label}. Showing nearest values above and below — round up unless you're within 2px and less than halfway to the smaller token.</span>` : ''}
+      ${mismatchNote ? `<span class="note">${mismatchNote}</span>` : ''}
+      ${extraNote ? `<span class="note">${extraNote}</span>` : ''}
     </div>`;
   out.appendChild(div);
   if(!f.warn) allClasses.push(...f.classes);
 }
 
+// note may contain trusted inline HTML (doc links built by docLink()) — not user input
 function renderRow(out, src, clsHtml, type, note){
   const div = document.createElement('div');
   div.className = 'result-line' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');
@@ -272,7 +325,7 @@ function renderRow(out, src, clsHtml, type, note){
     <div class="arrow">→</div>
     <div>
       ${clsHtml ? `<div class="cls"><span class="tok">${clsHtml}</span></div>` : ''}
-      ${note ? `<span class="note">${escapeHtml(note)}</span>` : ''}
+      ${note ? `<span class="note">${note}</span>` : ''}
     </div>`;
   out.appendChild(div);
 }
@@ -300,6 +353,7 @@ function renderAllTables(){
   renderTokenTable('spacingTable', state.spacing, 'margin', true);
   renderTokenTable('sizeKeywordTable', state.sizeKeywords, 'width', false);
   renderTokenTable('radiusTable', state.radius, 'radius', false);
+  renderTokenTable('gridGapTable', state.gridGap, 'grid-gap', false);
   renderDisplayTable();
 }
 
@@ -373,6 +427,12 @@ document.getElementById('addRadiusRow').addEventListener('click', () => {
 document.getElementById('addDisplayRow').addEventListener('click', () => {
   state.display.push({v:'new-value', c:'new-class'}); renderAllTables(); persistState();
 });
+document.getElementById('addGridGapRow').addEventListener('click', () => {
+  state.gridGap.push({t:'new', px:0}); renderAllTables(); persistState();
+});
+document.getElementById('resetGridGap').addEventListener('click', () => {
+  state.gridGap = clone(DEFAULT_GRID_GAP); renderAllTables(); convert(); renderReference(); persistState();
+});
 document.getElementById('resetSpacing').addEventListener('click', () => {
   state.spacing = clone(DEFAULT_SPACING); renderAllTables(); convert(); renderReference(); persistState();
 });
@@ -393,8 +453,7 @@ function buildReferenceList(){
     {base:'margin', neg:true}, {base:'margin-top', neg:true}, {base:'margin-right', neg:true},
     {base:'margin-bottom', neg:true}, {base:'margin-left', neg:true}, {base:'margin-x', neg:true}, {base:'margin-y', neg:true},
     {base:'padding', neg:false}, {base:'padding-top', neg:false}, {base:'padding-right', neg:false},
-    {base:'padding-bottom', neg:false}, {base:'padding-left', neg:false}, {base:'padding-x', neg:false}, {base:'padding-y', neg:false},
-    {base:'gap', neg:false}, {base:'gap-x', neg:false}, {base:'gap-y', neg:false}
+    {base:'padding-bottom', neg:false}, {base:'padding-left', neg:false}, {base:'padding-x', neg:false}, {base:'padding-y', neg:false}
   ];
   spacingFamilies.forEach(fam => {
     state.spacing.forEach(s => {
@@ -412,6 +471,7 @@ function buildReferenceList(){
   ['radius','radius-top','radius-bottom','radius-left','radius-right'].forEach(base => {
     state.radius.forEach(r => list.push({cls:`${base}-${r.t}`, val: r.px === 'pill' ? '99rem (pill)' : `${r.px}px`}));
   });
+  state.gridGap.forEach(g => list.push({cls:`grid-gap-${g.t}`, val:`${g.px}px (on .grid-row)`}));
   state.display.forEach(d => list.push({cls:d.c, val:`display: ${d.v}`}));
   return list;
 }

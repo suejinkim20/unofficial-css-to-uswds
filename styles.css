@@ -209,3 +209,6 @@ details.info{margin-top:24px;background:var(--panel);border:1px solid var(--line
 details.info summary{cursor:pointer;font-weight:650;font-size:0.9rem;color:var(--blue-dark);}
 details.info p, details.info ul{font-size:0.85rem;color:var(--ink);line-height:1.65;}
 details.info code{font-family:var(--mono);background:#ecedee;padding:1.5px 5px;border-radius:4px;}
+
+.doc-link{color:var(--blue);text-decoration:underline;text-underline-offset:2px;font-weight:600;white-space:nowrap;}
+.doc-link:hover{color:var(--blue-dark);}

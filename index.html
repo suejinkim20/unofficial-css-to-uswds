@@ -62,8 +62,9 @@ height: 44px;">pill + near-miss</button>
       <p class="note" style="margin-bottom:14px;">Edit tokens or px values, add rows for values your project uses, or delete ones you don't. Changes apply immediately to conversion and lookup, and are saved to this artifact's storage (visible only to you) so they persist next time you open it.</p>
 
       <details class="map-group" open>
-        <summary><span>Spacing scale <span class="desc">used by margin, padding, gap, width, height</span></span><span class="chev">▶</span></summary>
+        <summary><span>Spacing scale <span class="desc">used by margin, padding, width, height</span></span><span class="chev">▶</span></summary>
         <div class="map-body">
+          <p class="note" style="margin:0 0 10px;">Source: <a class="doc-link" href="https://designsystem.digital.gov/design-tokens/spacing-units/" target="_blank" rel="noopener">USWDS spacing units</a></p>
           <table class="map-table" id="spacingTable">
             <thead><tr><th>Token suffix</th><th>Pixels</th><th>Class example</th><th></th></tr></thead>
             <tbody></tbody>
@@ -78,6 +79,7 @@ height: 44px;">pill + near-miss</button>
       <details class="map-group">
         <summary><span>Size keywords <span class="desc">named tokens for width, height, max-width, min-width…</span></span><span class="chev">▶</span></summary>
         <div class="map-body">
+          <p class="note" style="margin:0 0 10px;">Source: <a class="doc-link" href="https://designsystem.digital.gov/utilities/height-and-width/" target="_blank" rel="noopener">USWDS height and width</a></p>
           <table class="map-table" id="sizeKeywordTable">
             <thead><tr><th>Token</th><th>Pixels</th><th>Class example</th><th></th></tr></thead>
             <tbody></tbody>
@@ -92,6 +94,7 @@ height: 44px;">pill + near-miss</button>
       <details class="map-group">
         <summary><span>Border radius <span class="desc">used by border-radius</span></span><span class="chev">▶</span></summary>
         <div class="map-body">
+          <p class="note" style="margin:0 0 10px;">Source: <a class="doc-link" href="https://designsystem.digital.gov/utilities/border/" target="_blank" rel="noopener">USWDS border</a></p>
           <table class="map-table" id="radiusTable">
             <thead><tr><th>Token</th><th>Pixels (or "pill")</th><th>Class example</th><th></th></tr></thead>
             <tbody></tbody>
@@ -104,8 +107,24 @@ height: 44px;">pill + near-miss</button>
       </details>
 
       <details class="map-group">
+        <summary><span>Grid gutters (gap) <span class="desc">used by the CSS "gap" property</span></span><span class="chev">▶</span></summary>
+        <div class="map-body">
+          <p class="note" style="margin:0 0 10px;">Source: <a class="doc-link" href="https://designsystem.digital.gov/utilities/layout-grid/#gutters" target="_blank" rel="noopener">USWDS layout grid — gutters</a>. USWDS has no generic <code>gap-*</code> utility — <code>grid-gap-*</code> applies one value to a <code>.grid-row</code> container (not the individual item), and only this specific token set is supported, not the full spacing scale.</p>
+          <table class="map-table" id="gridGapTable">
+            <thead><tr><th>Token</th><th>Pixels</th><th>Class example</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="map-actions">
+            <button class="ghost tiny" id="addGridGapRow">+ Add row</button>
+            <button class="ghost tiny" id="resetGridGap">Reset to USWDS defaults</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="map-group">
         <summary><span>Display <span class="desc">direct keyword → class map</span></span><span class="chev">▶</span></summary>
         <div class="map-body">
+          <p class="note" style="margin:0 0 10px;">Source: <a class="doc-link" href="https://designsystem.digital.gov/utilities/display/" target="_blank" rel="noopener">USWDS display</a></p>
           <table class="map-table" id="displayTable">
             <thead><tr><th>CSS value</th><th>USWDS class</th><th></th></tr></thead>
             <tbody></tbody>
@@ -118,6 +137,7 @@ height: 44px;">pill + near-miss</button>
       </details>
 
       <div class="save-note" id="saveNote">Loading your saved mappings…</div>
+      <p class="note" style="margin-top:6px;">Defaults come from <code>mappings.json</code>, sitting alongside this file — open it directly to see or edit the raw token data outside the app.</p>
     </div>
   </div>
 
@@ -126,7 +146,8 @@ height: 44px;">pill + near-miss</button>
     <p><strong>px and rem both work.</strong> rem values are converted assuming a 16px root font size (USWDS's default when <code>$theme-respect-user-font-size</code> is true, which is the default). If your project sets a different root size, edit the numbers directly in the mapping tables instead.</p>
     <p><strong>Exact vs. closest match:</strong> a value that lands precisely on a token converts directly (green). A value between tokens shows the nearest token above and below (yellow) — USWDS's own migration guidance is to round up, and only round down if you're within 2px and less than halfway to the smaller token.</p>
     <p><strong>Border-radius</strong> only supports the single-value shorthand (<code>border-radius: 8px</code>). USWDS's radius utilities set all four corners, or one side at a time (<code>radius-top-*</code> etc.) — they don't support per-corner control (e.g. <code>border-top-left-radius</code> alone), so that property isn't converted here.</p>
-    <p><strong>Not covered:</strong> color and font-size use entirely different USWDS token systems (design palettes, not the spacing/radius scales), so they're left out rather than guessed at.</p>
+    <p><strong>gap</strong> maps to <code>grid-gap-*</code>, applied to a <code>.grid-row</code> container — USWDS doesn't have a generic per-item <code>gap-*</code> utility, and <code>row-gap</code>/<code>column-gap</code> have no separate equivalent.</p>
+    <p><strong>Not covered:</strong> color and font-size use entirely different USWDS token systems (design palettes, not the spacing/radius scales), so they're left out rather than guessed at. Any unsupported property in your input links directly to the relevant page on <a class="doc-link" href="https://designsystem.digital.gov/utilities/" target="_blank" rel="noopener">designsystem.digital.gov</a> so you can check against the source instead of taking this tool's word for it.</p>
   </details>
 </div>
 
